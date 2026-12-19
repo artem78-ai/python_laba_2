@@ -17,6 +17,7 @@ from video_comment_bot.analysis.gemini import GeminiVideoAnalyzer
 from video_comment_bot.analysis.models import VideoAnalysis
 from video_comment_bot.bot.downloads import download_video
 from video_comment_bot.bot.keyboards import comments_keyboard, style_keyboard
+from video_comment_bot.bot.sessions import SESSION_TIMEOUT
 from video_comment_bot.bot.states import VideoStates
 from video_comment_bot.bot.storage import remove_video
 from video_comment_bot.config import Settings
@@ -32,6 +33,8 @@ from video_comment_bot.timing import (
 logger = logging.getLogger(__name__)
 router = Router()
 
+TIMING_EXAMPLE = "Например, 83, 01:23 и 00:01:23 обозначают один и тот же момент."
+
 
 @router.message(CommandStart())
 async def start_handler(message: Message, state: FSMContext, bot: Bot) -> None:
@@ -40,12 +43,12 @@ async def start_handler(message: Message, state: FSMContext, bot: Bot) -> None:
     await state.set_state(VideoStates.waiting_for_video)
 
     await message.answer(
-        "👋 Привет! Я помогу придумать комментарии к выбранному моменту видео.\n\n"
-        "Отправь видео, укажи тайминг и выбери один из шести стилей комментариев.\n"
-        "После генерации можно получить ещё варианты или изменить стиль.\n\n"
-        "Тайминг: секунды (83), ММ:СС (11:23), ЧЧ:ММ:СС (20:01:23).\n"
-        f"Ограничения: {video_limits(bot)}.\n\n"
-        "Для анализа выбранный фрагмент будет передан в Google Gemini."
+        "👋 Привет! Я предложу несколько комментариев к выбранному моменту видео.\n\n"
+        f"Отправь видео или видеофайл ({video_limits(bot)}). "
+        "Затем укажи время от начала ролика и выбери один из шести стилей.\n\n"
+        f"⏱️ {TIMING_EXAMPLE}\n\n"
+        "Для анализа я отправлю выбранный фрагмент в Google Gemini.\n"
+        "Подробная инструкция — /help."
     )
 
 
@@ -53,15 +56,17 @@ async def start_handler(message: Message, state: FSMContext, bot: Bot) -> None:
 async def help_handler(message: Message, bot: Bot) -> None:
     """Отправляет инструкцию по работе с ботом."""
     await message.answer(
-        "ℹ️ Как пользоваться ботом:\n\n"
-        "1. Отправь видео или видеофайл.\n"
-        "2. Укажи тайминг: секунды (83), ММ:СС (11:23) или ЧЧ:ММ:СС (20:01:23).\n"
-        "3. Выбери стиль комментариев.\n"
-        "4. Получи комментарии, повтори генерацию или измени стиль.\n\n"
-        f"Ограничения: {video_limits(bot)}.\n"
-        "Выбранный фрагмент передаётся в Google Gemini для анализа.\n"
-        "Через 30 минут бездействия видео удаляется.\n\n"
-        "Для отмены операции используй /cancel."
+        "ℹ️ Как получить комментарии\n\n"
+        f"1. Отправь видео или видеофайл ({video_limits(bot)}).\n"
+        "2. Укажи время от начала ролика в секундах, ММ:СС или ЧЧ:ММ:СС. "
+        f"{TIMING_EXAMPLE}\n"
+        "3. Выбери стиль. Я отправлю фрагмент в Google Gemini для анализа "
+        "и пришлю варианты комментариев.\n\n"
+        "Кнопки под ответом позволяют получить ещё варианты, сменить стиль, "
+        "выбрать другой момент или загрузить новое видео.\n\n"
+        f"После {SESSION_TIMEOUT // 60} минут бездействия я завершу сеанс "
+        "и удалю свою временную копию видео. Чтобы продолжить, отправь видео заново.\n\n"
+        "Чтобы завершить сеанс раньше, отправь /cancel."
     )
 
 
