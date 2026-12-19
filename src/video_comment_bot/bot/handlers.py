@@ -1,5 +1,7 @@
 """Обработчики сообщений Telegram-бота."""
 
+import asyncio
+from math import ceil
 from pathlib import Path
 from uuid import uuid4
 
@@ -9,17 +11,23 @@ from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
+from video_comment_bot.analysis.gemini import GeminiVideoAnalyzer
+from video_comment_bot.analysis.models import VideoAnalysis
 from video_comment_bot.bot.keyboards import comments_keyboard, style_keyboard
 from video_comment_bot.bot.states import VideoStates
 from video_comment_bot.bot.storage import remove_video
+from video_comment_bot.config import Settings
+from video_comment_bot.generation.comments import GeminiCommentGenerator
 from video_comment_bot.generation.styles import CommentStyle
-from video_comment_bot.pipeline import generate_comments
+from video_comment_bot.metadata import get_video_metadata
+from video_comment_bot.pipeline import analyze_moment
 from video_comment_bot.utils.timestamp import (
     parse_timestamp,
     validate_timestamp,
 )
 
 router = Router()
+MAX_VIDEO_SIZE = 20 * 1024 * 1024
 
 
 @router.message(CommandStart())
@@ -40,7 +48,7 @@ async def help_handler(message: Message) -> None:
     await message.answer(
         "Как пользоваться ботом:\n\n"
         "1. Отправь видео.\n"
-        "2. Укажи тайминг в формате ММ:СС.\n"
+        "2. Укажи тайминг в формате ММ:СС или ЧЧ:ММ:СС.\n"
         "3. Выбери стиль комментариев.\n"
         "4. Получи сгенерированные комментарии.\n\n"
         "Для отмены операции используй /cancel."
@@ -69,6 +77,10 @@ async def video_handler(
     if video is None:
         return
 
+    if video.file_size is not None and video.file_size > MAX_VIDEO_SIZE:
+        await message.answer("Видео слишком большое. Максимальный размер — 20 МБ.")
+        return
+
     video_path = video_directory / f"{uuid4().hex}.mp4"
 
     await message.answer("Скачиваю видео...")
@@ -82,21 +94,30 @@ async def video_handler(
         )
         return
 
+    try:
+        if video_path.stat().st_size > MAX_VIDEO_SIZE:
+            video_path.unlink(missing_ok=True)
+            await message.answer("Видео слишком большое. Максимальный размер — 20 МБ.")
+            return
+        metadata = await asyncio.to_thread(get_video_metadata, video_path)
+    except (OSError, ValueError, RuntimeError) as error:
+        video_path.unlink(missing_ok=True)
+        await message.answer(f"Не удалось обработать видео. {error}")
+        return
+
     await remove_video(state)
 
     await state.update_data(
         video_path=str(video_path),
-        duration=video.duration,
+        duration=metadata.duration,
     )
 
     await state.set_state(VideoStates.waiting_for_timestamp)
 
-    minutes, seconds = divmod(int(video.duration), 60)
-
     await message.answer(
         f"Видео успешно загружено!\n"
-        f"Продолжительность: {minutes:02d}:{seconds:02d}\n\n"
-        "Укажи тайминг в формате ММ:СС."
+        f"Продолжительность: {format_timestamp(ceil(metadata.duration))}\n\n"
+        "Укажи тайминг в формате ММ:СС или ЧЧ:ММ:СС."
     )
 
 
@@ -127,7 +148,9 @@ async def timestamp_handler(
         await message.answer(f"{error}\nПопробуй указать тайминг повторно.")
         return
 
-    await state.update_data(timestamp=timestamp, style=None, result_message_id=None)
+    await state.update_data(
+        timestamp=timestamp, style=None, analysis=None, result_message_id=None
+    )
     await ask_style(message, state)
 
 
@@ -217,6 +240,7 @@ async def comments_callback(
         await state.update_data(
             timestamp=None,
             style=None,
+            analysis=None,
             style_message_id=None,
             result_message_id=None,
         )
@@ -229,6 +253,29 @@ async def comments_callback(
         await message.answer("Отправь новое видео.")
 
 
+@router.message()
+async def unsupported_message(message: Message, state: FSMContext) -> None:
+    """Подсказывает, какое сообщение ожидается на текущем этапе."""
+    current_state = await state.get_state()
+    if current_state == VideoStates.waiting_for_style.state:
+        await message.answer("Выбери стиль комментариев с помощью кнопок.")
+    elif current_state == VideoStates.waiting_for_timestamp.state:
+        await message.answer("Укажи тайминг текстом в формате ММ:СС или ЧЧ:ММ:СС.")
+    else:
+        await message.answer("Отправь видео обычным видеосообщением, до 20 МБ.")
+
+
+def format_timestamp(timestamp: int) -> str:
+    """Форматирует количество секунд в тайминг."""
+    hours, remainder = divmod(timestamp, 3600)
+    minutes, seconds = divmod(remainder, 60)
+    return (
+        f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+        if hours
+        else f"{minutes:02d}:{seconds:02d}"
+    )
+
+
 async def send_comments(
     message: Message,
     state: FSMContext,
@@ -237,36 +284,42 @@ async def send_comments(
     style: CommentStyle,
 ) -> None:
     """Генерирует и отправляет комментарии с клавиатурой."""
-    await message.answer("Генерирую комментарии...")
-
+    data = await state.get_data()
+    analysis = data.get("analysis")
+    await state.update_data(style_message_id=None, result_message_id=None)
+    await state.set_state(VideoStates.processing)
     try:
-        comments = await generate_comments(video_path, timestamp, style=style)
-    except (OSError, ValueError, RuntimeError):
-        await message.answer("Не удалось сгенерировать комментарии.")
-        return
+        await message.answer("Генерирую комментарии...")
+        try:
+            settings = Settings()
+            settings.require_api_key()
+            if not isinstance(analysis, VideoAnalysis):
+                analysis = await analyze_moment(
+                    video_path, timestamp, analyzer=GeminiVideoAnalyzer(settings)
+                )
+                await state.update_data(analysis=analysis)
 
-    formatted_comments = "\n".join(
-        f"{index}. {comment}" for index, comment in enumerate(comments, start=1)
-    )
+            comments = await GeminiCommentGenerator(settings).generate(
+                analysis, style=style
+            )
+        except (OSError, ValueError, RuntimeError) as error:
+            await message.answer(f"Не удалось сгенерировать комментарии. {error}")
+            await ask_style(message, state)
+            return
 
-    hours, remainder = divmod(timestamp, 3600)
-    minutes, seconds = divmod(remainder, 60)
-
-    timing = (
-        f"{hours:02d}:{minutes:02d}:{seconds:02d}"
-        if hours
-        else f"{minutes:02d}:{seconds:02d}"
-    )
-
-    result_message = await message.answer(
-        f"Комментарии к моменту {timing}:\n\n{formatted_comments}",
-        reply_markup=comments_keyboard(),
-    )
-
-    await state.update_data(
-        timestamp=timestamp,
-        style=style.value,
-        style_message_id=None,
-        result_message_id=result_message.message_id,
-    )
-    await state.set_state(VideoStates.waiting_for_timestamp)
+        formatted_comments = "\n".join(
+            f"{index}. {comment}" for index, comment in enumerate(comments, start=1)
+        )
+        result_message = await message.answer(
+            f"Комментарии к моменту {format_timestamp(timestamp)}:\n\n"
+            f"{formatted_comments}",
+            reply_markup=comments_keyboard(),
+        )
+        await state.update_data(
+            timestamp=timestamp,
+            style=style.value,
+            result_message_id=result_message.message_id,
+        )
+    finally:
+        if await state.get_state() == VideoStates.processing.state:
+            await state.set_state(VideoStates.waiting_for_timestamp)
