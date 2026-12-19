@@ -7,6 +7,18 @@ from tempfile import NamedTemporaryFile
 from video_comment_bot.metadata import get_video_metadata
 from video_comment_bot.timing import calculate_fragment_bounds
 
+MAX_FRAGMENT_SIDE = 960
+MAX_FRAGMENT_FPS = 15
+
+# Сначала отбрасываем лишние кадры, чтобы не масштабировать их.
+# У некоторых файлов FFmpeg не определяет исходную частоту кадров.
+VIDEO_FILTER = (
+    f"fps='if(gt(source_fps,0),min(source_fps,{MAX_FRAGMENT_FPS}),{MAX_FRAGMENT_FPS})'"
+    ":eof_action=pass,"
+    f"scale=w='min(iw,{MAX_FRAGMENT_SIDE})':h='min(ih,{MAX_FRAGMENT_SIDE})'"
+    ":force_original_aspect_ratio=decrease:force_divisible_by=2"
+)
+
 
 def extract_video_fragment(
     video_path: Path,
@@ -67,10 +79,12 @@ def extract_video_fragment(
         "0:V:0",
         "-map",
         "0:a:0?",
+        "-vf",
+        VIDEO_FILTER,
         "-c:v",
         "libx264",
         "-preset",
-        "fast",
+        "veryfast",
         "-crf",
         "23",
         "-c:a",

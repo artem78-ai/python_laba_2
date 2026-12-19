@@ -1,12 +1,36 @@
 """Тесты извлечения видеофрагментов."""
 
 import subprocess
+from fractions import Fraction
 from pathlib import Path
 
 import pytest
 
 from video_comment_bot.metadata import get_video_metadata
 from video_comment_bot.trimming import extract_video_fragment
+
+
+def video_fps(video_path: Path) -> Fraction:
+    """Прочитать фактическую частоту кадров готового фрагмента."""
+    result = subprocess.run(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=avg_frame_rate",
+            "-of",
+            "csv=p=0",
+            str(video_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=15,
+    )
+    return Fraction(result.stdout.strip())
 
 
 @pytest.fixture
@@ -101,10 +125,11 @@ def test_fragment_preserves_audio(
     )
 
     assert result.stdout.strip() == "audio"
+    assert video_fps(fragment) == 10
 
 
 def test_video_without_audio(tmp_path: Path) -> None:
-    """Проверить обработку видео без аудиодорожки."""
+    """Уменьшить вертикальное видео без звука с сохранением пропорций."""
     video_path = tmp_path / "silent.mp4"
 
     subprocess.run(
@@ -115,7 +140,7 @@ def test_video_without_audio(tmp_path: Path) -> None:
             "-f",
             "lavfi",
             "-i",
-            "color=c=black:s=160x120:r=10:d=4",
+            "color=c=black:s=640x1280:r=30:d=4",
             "-c:v",
             "mpeg4",
             str(video_path),
@@ -134,6 +159,8 @@ def test_video_without_audio(tmp_path: Path) -> None:
     metadata = get_video_metadata(fragment)
 
     assert metadata.duration == pytest.approx(2.0, abs=0.15)
+    assert (metadata.width, metadata.height) == (480, 960)
+    assert video_fps(fragment) == 15
 
 
 def test_unique_fragments(
