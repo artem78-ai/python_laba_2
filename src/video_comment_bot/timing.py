@@ -36,3 +36,36 @@ def calculate_fragment_bounds(
     end = min(duration, timestamp + context_seconds)
 
     return start, end
+
+
+def parse_timestamp(value: str) -> int:
+    """Преобразовать временную метку в секунды.
+
+    Поддерживаемые форматы: секунды, ММ:СС и ЧЧ:ММ:СС.
+
+    Args:
+        value: Временная метка в текстовом формате.
+
+    Returns:
+        Количество секунд от начала видео.
+
+    Raises:
+        ValueError: Если формат временной метки некорректен.
+    """
+    parts = value.strip().split(":")
+
+    if not 1 <= len(parts) <= 3:
+        raise ValueError("Используйте формат СС, ММ:СС или ЧЧ:ММ:СС.")
+
+    if not all(part.isascii() and part.isdecimal() for part in parts):
+        raise ValueError("Временная метка должна содержать только цифры и двоеточия.")
+
+    if any(len(part) != 2 or int(part) >= 60 for part in parts[1:]):
+        raise ValueError("Минуты и секунды после двоеточия должны быть от 00 до 59.")
+
+    total_seconds = 0
+
+    for part in parts:
+        total_seconds = total_seconds * 60 + int(part)
+
+    return total_seconds

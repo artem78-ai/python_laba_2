@@ -1,6 +1,8 @@
 """Пакет для генерации комментариев к видео."""
 
 
-def main() -> None:
-    """Запустить приложение."""
-    print("Video Comment Bot")
+def main() -> int:
+    """Запустить консольный интерфейс приложения."""
+    from video_comment_bot.cli import main as run_cli
+
+    return run_cli()
