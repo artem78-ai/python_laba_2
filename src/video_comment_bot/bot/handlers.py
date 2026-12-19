@@ -9,10 +9,11 @@ from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from video_comment_bot.bot.keyboards import comments_keyboard
+from video_comment_bot.bot.keyboards import comments_keyboard, style_keyboard
 from video_comment_bot.bot.states import VideoStates
 from video_comment_bot.bot.storage import remove_video
-from video_comment_bot.services.generation_stub import generate_comments
+from video_comment_bot.generation.styles import CommentStyle
+from video_comment_bot.pipeline import generate_comments
 from video_comment_bot.utils.timestamp import (
     parse_timestamp,
     validate_timestamp,
@@ -40,7 +41,8 @@ async def help_handler(message: Message) -> None:
         "Как пользоваться ботом:\n\n"
         "1. Отправь видео.\n"
         "2. Укажи тайминг в формате ММ:СС.\n"
-        "3. Получи сгенерированные комментарии.\n\n"
+        "3. Выбери стиль комментариев.\n"
+        "4. Получи сгенерированные комментарии.\n\n"
         "Для отмены операции используй /cancel."
     )
 
@@ -125,15 +127,52 @@ async def timestamp_handler(
         await message.answer(f"{error}\nПопробуй указать тайминг повторно.")
         return
 
-    await send_comments(
-        message,
-        state,
-        Path(video_path),
-        timestamp,
+    await state.update_data(timestamp=timestamp, style=None, result_message_id=None)
+    await ask_style(message, state)
+
+
+async def ask_style(message: Message, state: FSMContext) -> None:
+    """Запрашивает стиль комментариев для выбранного тайминга."""
+    prompt = await message.answer(
+        "Выбери стиль комментариев.", reply_markup=style_keyboard()
     )
+    await state.update_data(style_message_id=prompt.message_id, result_message_id=None)
+    await state.set_state(VideoStates.waiting_for_style)
 
 
-@router.callback_query(F.data.in_({"regenerate", "new_timestamp", "new_video"}))
+@router.callback_query(F.data.in_({f"style:{style.value}" for style in CommentStyle}))
+async def style_callback(callback: CallbackQuery, state: FSMContext) -> None:
+    """Сохраняет выбранный стиль и запускает генерацию."""
+    message = callback.message
+    data = await state.get_data()
+
+    if (
+        not isinstance(message, Message)
+        or message.message_id != data.get("style_message_id")
+        or await state.get_state() != VideoStates.waiting_for_style.state
+    ):
+        await callback.answer("Эти кнопки больше неактуальны.")
+        return
+
+    video_path = data.get("video_path")
+    timestamp = data.get("timestamp")
+    if not isinstance(video_path, str) or not isinstance(timestamp, int):
+        await callback.answer("Сначала отправь видео и укажи тайминг.")
+        return
+
+    if callback.data is None:
+        await callback.answer("Не удалось определить стиль.")
+        return
+
+    style = CommentStyle(callback.data.removeprefix("style:"))
+    await callback.answer()
+    await state.update_data(style=style.value)
+    await send_comments(message, state, Path(video_path), timestamp, style)
+
+
+@router.callback_query(
+    F.data.in_({"regenerate", "change_style", "new_timestamp", "new_video"})
+)
 async def comments_callback(
     callback: CallbackQuery,
     state: FSMContext,
@@ -156,18 +195,29 @@ async def comments_callback(
     if callback.data == "regenerate":
         video_path = data.get("video_path")
         timestamp = data.get("timestamp")
+        style = data.get("style")
 
-        if isinstance(video_path, str) and isinstance(timestamp, int):
+        if (
+            isinstance(video_path, str)
+            and isinstance(timestamp, int)
+            and isinstance(style, str)
+        ):
             await send_comments(
                 message,
                 state,
                 Path(video_path),
                 timestamp,
+                CommentStyle(style),
             )
+
+    elif callback.data == "change_style":
+        await ask_style(message, state)
 
     elif callback.data == "new_timestamp":
         await state.update_data(
             timestamp=None,
+            style=None,
+            style_message_id=None,
             result_message_id=None,
         )
         await state.set_state(VideoStates.waiting_for_timestamp)
@@ -184,13 +234,14 @@ async def send_comments(
     state: FSMContext,
     video_path: Path,
     timestamp: int,
+    style: CommentStyle,
 ) -> None:
     """Генерирует и отправляет комментарии с клавиатурой."""
     await message.answer("Генерирую комментарии...")
 
     try:
-        comments = await generate_comments(video_path, timestamp)
-    except (OSError, ValueError):
+        comments = await generate_comments(video_path, timestamp, style=style)
+    except (OSError, ValueError, RuntimeError):
         await message.answer("Не удалось сгенерировать комментарии.")
         return
 
@@ -208,11 +259,14 @@ async def send_comments(
     )
 
     result_message = await message.answer(
-        f"Тестовые комментарии к моменту {timing}:\n\n{formatted_comments}",
+        f"Комментарии к моменту {timing}:\n\n{formatted_comments}",
         reply_markup=comments_keyboard(),
     )
 
     await state.update_data(
         timestamp=timestamp,
+        style=style.value,
+        style_message_id=None,
         result_message_id=result_message.message_id,
     )
+    await state.set_state(VideoStates.waiting_for_timestamp)

@@ -8,3 +8,4 @@ class VideoStates(StatesGroup):
 
     waiting_for_video = State()
     waiting_for_timestamp = State()
+    waiting_for_style = State()
