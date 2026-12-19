@@ -37,8 +37,9 @@ async def start_handler(message: Message, state: FSMContext) -> None:
     await state.set_state(VideoStates.waiting_for_video)
 
     await message.answer(
-        "Привет! Я бот для генерации комментариев к видео.\n\n"
-        "Для начала отправь мне видео."
+        "👋 Привет! Я помогу придумать комментарии к выбранному моменту видео.\n\n"
+        "Отправь видео, укажи тайминг и выбери стиль комментариев.\n\n"
+        "Для анализа выбранный фрагмент будет передан в Google Gemini."
     )
 
 
@@ -83,7 +84,7 @@ async def video_handler(
 
     video_path = video_directory / f"{uuid4().hex}.mp4"
 
-    await message.answer("Скачиваю видео...")
+    await message.answer("📥 Скачиваю видео...")
 
     try:
         await bot.download(video, destination=video_path)
@@ -115,7 +116,7 @@ async def video_handler(
     await state.set_state(VideoStates.waiting_for_timestamp)
 
     await message.answer(
-        f"Видео успешно загружено!\n"
+        f"✅ Видео успешно загружено!\n"
         f"Продолжительность: {format_timestamp(ceil(metadata.duration))}\n\n"
         "Укажи тайминг в формате ММ:СС или ЧЧ:ММ:СС."
     )
@@ -289,7 +290,11 @@ async def send_comments(
     await state.update_data(style_message_id=None, result_message_id=None)
     await state.set_state(VideoStates.processing)
     try:
-        await message.answer("Генерирую комментарии...")
+        await message.answer(
+            "⏳ Генерирую новые комментарии..."
+            if isinstance(analysis, VideoAnalysis)
+            else "⏳ Анализирую видео и генерирую комментарии..."
+        )
         try:
             settings = Settings()
             settings.require_api_key()
@@ -302,8 +307,20 @@ async def send_comments(
             comments = await GeminiCommentGenerator(settings).generate(
                 analysis, style=style
             )
-        except (OSError, ValueError, RuntimeError) as error:
-            await message.answer(f"Не удалось сгенерировать комментарии. {error}")
+        except FileNotFoundError:
+            await remove_video(state)
+            await state.set_state(VideoStates.waiting_for_video)
+            await message.answer("Видеофайл не найден. Отправь видео повторно.")
+            return
+        except (OSError, ValueError):
+            await message.answer("Не удалось обработать видео. Проверь файл и тайминг.")
+            await state.set_state(VideoStates.waiting_for_timestamp)
+            return
+        except RuntimeError:
+            await message.answer(
+                "Не удалось выполнить анализ или генерацию комментариев. "
+                "Попробуй ещё раз немного позже."
+            )
             await ask_style(message, state)
             return
 
@@ -311,7 +328,7 @@ async def send_comments(
             f"{index}. {comment}" for index, comment in enumerate(comments, start=1)
         )
         result_message = await message.answer(
-            f"Комментарии к моменту {format_timestamp(timestamp)}:\n\n"
+            f"🎬 Комментарии к моменту {format_timestamp(timestamp)}:\n\n"
             f"{formatted_comments}",
             reply_markup=comments_keyboard(),
         )

@@ -9,13 +9,15 @@ from aiogram.fsm.storage.memory import SimpleEventIsolation
 
 from video_comment_bot.bot.commands import set_commands
 from video_comment_bot.bot.handlers import router
-from video_comment_bot.config import get_bot_token
+from video_comment_bot.config import Settings
 
 
 async def main() -> None:
     """Инициализирует и запускает Telegram-бота."""
     try:
-        token = get_bot_token()
+        settings = Settings()
+        token = settings.require_bot_token()
+        settings.require_api_key()
     except ValueError as error:
         raise SystemExit(str(error)) from error
 
