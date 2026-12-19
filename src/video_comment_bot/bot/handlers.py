@@ -21,7 +21,7 @@ from video_comment_bot.config import Settings
 from video_comment_bot.generation.comments import GeminiCommentGenerator
 from video_comment_bot.generation.styles import CommentStyle
 from video_comment_bot.pipeline import analyze_moment
-from video_comment_bot.utils.timestamp import (
+from video_comment_bot.timing import (
     parse_timestamp,
     validate_timestamp,
 )
@@ -30,27 +30,33 @@ router = Router()
 
 
 @router.message(CommandStart())
-async def start_handler(message: Message, state: FSMContext) -> None:
+async def start_handler(message: Message, state: FSMContext, bot: Bot) -> None:
     """Обрабатывает команду /start."""
     await remove_video(state)
     await state.set_state(VideoStates.waiting_for_video)
 
     await message.answer(
         "👋 Привет! Я помогу придумать комментарии к выбранному моменту видео.\n\n"
-        "Отправь видео, укажи тайминг и выбери стиль комментариев.\n\n"
+        "Отправь видео, укажи тайминг и выбери один из шести стилей комментариев.\n"
+        "После генерации можно получить ещё варианты или изменить стиль.\n\n"
+        "Тайминг: секунды (83), ММ:СС (11:23), ЧЧ:ММ:СС (20:01:23).\n"
+        f"Ограничения: {video_limits(bot)}.\n\n"
         "Для анализа выбранный фрагмент будет передан в Google Gemini."
     )
 
 
 @router.message(Command("help"))
-async def help_handler(message: Message) -> None:
+async def help_handler(message: Message, bot: Bot) -> None:
     """Отправляет инструкцию по работе с ботом."""
     await message.answer(
-        "Как пользоваться ботом:\n\n"
-        "1. Отправь видео.\n"
-        "2. Укажи тайминг в формате ММ:СС или ЧЧ:ММ:СС.\n"
+        "ℹ️ Как пользоваться ботом:\n\n"
+        "1. Отправь видео или видеофайл.\n"
+        "2. Укажи тайминг: секунды (83), ММ:СС (11:23) или ЧЧ:ММ:СС (20:01:23).\n"
         "3. Выбери стиль комментариев.\n"
-        "4. Получи сгенерированные комментарии.\n\n"
+        "4. Получи комментарии, повтори генерацию или измени стиль.\n\n"
+        f"Ограничения: {video_limits(bot)}.\n"
+        "Выбранный фрагмент передаётся в Google Gemini для анализа.\n"
+        "Через 30 минут бездействия видео удаляется.\n\n"
         "Для отмены операции используй /cancel."
     )
 
@@ -61,7 +67,7 @@ async def cancel_handler(message: Message, state: FSMContext) -> None:
     await remove_video(state)
     await state.set_state(VideoStates.waiting_for_video)
 
-    await message.answer("Операция отменена. Можешь отправить новое видео.")
+    await message.answer("✅ Операция отменена. Можешь отправить новое видео.")
 
 
 @router.message(F.video)
@@ -108,7 +114,7 @@ async def video_handler(
     await message.answer(
         f"✅ Видео успешно загружено!\n"
         f"Продолжительность: {format_timestamp(ceil(duration))}\n\n"
-        "Укажи тайминг в формате ММ:СС или ЧЧ:ММ:СС."
+        "⏱️ Укажи тайминг в секундах, ММ:СС или ЧЧ:ММ:СС."
     )
 
 
@@ -128,7 +134,7 @@ async def timestamp_handler(
     video_path = data.get("video_path")
 
     if not isinstance(duration, (int, float)) or not isinstance(video_path, str):
-        await message.answer("Сначала отправь видео.")
+        await message.answer("📹 Сначала отправь видео.")
         await state.set_state(VideoStates.waiting_for_video)
         return
 
@@ -148,7 +154,7 @@ async def timestamp_handler(
 async def ask_style(message: Message, state: FSMContext) -> None:
     """Запрашивает стиль комментариев для выбранного тайминга."""
     prompt = await message.answer(
-        "Выбери стиль комментариев.", reply_markup=style_keyboard()
+        "🎭 Выбери стиль комментариев.", reply_markup=style_keyboard()
     )
     await state.update_data(style_message_id=prompt.message_id, result_message_id=None)
     await state.set_state(VideoStates.waiting_for_style)
@@ -159,6 +165,12 @@ async def style_callback(callback: CallbackQuery, state: FSMContext) -> None:
     """Сохраняет выбранный стиль и запускает генерацию."""
     message = callback.message
     data = await state.get_data()
+
+    if not data.get("video_path"):
+        await callback.answer(
+            "Сессия завершена. Отправь видео заново.", show_alert=True
+        )
+        return
 
     if (
         not isinstance(message, Message)
@@ -200,6 +212,12 @@ async def comments_callback(
 
     data = await state.get_data()
 
+    if not data.get("video_path"):
+        await callback.answer(
+            "Сессия завершена. Отправь видео заново.", show_alert=True
+        )
+        return
+
     if message.message_id != data.get("result_message_id"):
         await callback.answer("Эти кнопки больше неактуальны.")
         return
@@ -236,12 +254,12 @@ async def comments_callback(
             result_message_id=None,
         )
         await state.set_state(VideoStates.waiting_for_timestamp)
-        await message.answer("Укажи новый тайминг.")
+        await message.answer("⏱️ Укажи новый тайминг в секундах, ММ:СС или ЧЧ:ММ:СС.")
 
     elif callback.data == "new_video":
         await remove_video(state)
         await state.set_state(VideoStates.waiting_for_video)
-        await message.answer("Отправь новое видео.")
+        await message.answer("📹 Отправь новое видео.")
 
 
 @router.message()
@@ -249,16 +267,20 @@ async def unsupported_message(message: Message, state: FSMContext, bot: Bot) -> 
     """Подсказывает, какое сообщение ожидается на текущем этапе."""
     current_state = await state.get_state()
     if current_state == VideoStates.waiting_for_style.state:
-        await message.answer("Выбери стиль комментариев с помощью кнопок.")
+        await message.answer("🎭 Выбери стиль комментариев с помощью кнопок.")
     elif current_state == VideoStates.waiting_for_timestamp.state:
-        await message.answer("Укажи тайминг текстом в формате ММ:СС или ЧЧ:ММ:СС.")
+        await message.answer("⏱️ Укажи тайминг текстом: секунды, ММ:СС или ЧЧ:ММ:СС.")
     else:
-        limits = (
-            "до 200 МБ, от 1 секунды до 10 минут"
-            if bot.session.api.is_local
-            else "до 20 МБ"
-        )
-        await message.answer(f"Отправь видео или видеофайл ({limits}).")
+        await message.answer(f"📹 Отправь видео или видеофайл ({video_limits(bot)}).")
+
+
+def video_limits(bot: Bot) -> str:
+    """Описывает действующие ограничения выбранного режима Telegram Bot API."""
+    return (
+        "до 200 МБ, от 1 секунды до 10 минут"
+        if bot.session.api.is_local
+        else "до 20 МБ, без ограничения по длительности"
+    )
 
 
 def format_timestamp(timestamp: int) -> str:

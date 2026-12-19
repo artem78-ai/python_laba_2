@@ -1,13 +1,14 @@
 """Тесты генерации и отправки комментариев Telegram-ботом."""
 
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import ANY, AsyncMock
 
 import pytest
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.storage.base import StorageKey
 from aiogram.fsm.storage.memory import MemoryStorage
-from aiogram.types import Message
+from aiogram.types import CallbackQuery, Message, Video
 
 from video_comment_bot.analysis.models import VideoAnalysis
 from video_comment_bot.bot import handlers
@@ -72,3 +73,81 @@ async def test_generation_error(
     assert "Не удалось выполнить анализ" in message.answer.await_args_list[1].args[0]
     assert await state.get_state() == VideoStates.waiting_for_style.state
     assert (await state.get_data())["style_message_id"] == 124
+
+
+async def test_video_conversation(
+    monkeypatch: pytest.MonkeyPatch, state: FSMContext, tmp_path: Path
+) -> None:
+    """Проверяет смену стиля, тайминга, видео и устаревшие кнопки."""
+    identifiers = iter(range(1, 100))
+    answer = AsyncMock(
+        side_effect=lambda *a, **kw: SimpleNamespace(message_id=next(identifiers))
+    )
+    message = AsyncMock(spec=Message)
+    message.answer = answer
+    message.video = Video(
+        file_id="file", file_unique_id="uid", width=16, height=16, duration=100
+    )
+
+    async def download(bot: object, video: object, destination: Path) -> float:
+        destination.touch()
+        return 100.0
+
+    monkeypatch.setattr(handlers, "download_video", download)
+    analyze = AsyncMock(return_value=VideoAnalysis(visual="Видео"))
+    generate = AsyncMock(return_value=["Комментарий"])
+    monkeypatch.setattr(handlers, "analyze_moment", analyze)
+    monkeypatch.setattr(GeminiCommentGenerator, "generate", generate)
+
+    async def callback(payload: str, message_id: int) -> AsyncMock:
+        query = AsyncMock(spec=CallbackQuery)
+        query.answer = AsyncMock()
+        query.data = payload
+        query.message = AsyncMock(spec=Message)
+        query.message.message_id = message_id
+        query.message.answer = answer
+        return query
+
+    await handlers.video_handler(message, AsyncMock(), state, tmp_path)
+    initial = await state.get_data()
+    first_path = Path(initial["video_path"])
+    message.text = "999"
+    await handlers.timestamp_handler(message, state)
+    assert await state.get_state() == VideoStates.waiting_for_timestamp.state
+    message.text = "83"
+    await handlers.timestamp_handler(message, state)
+    style_id = (await state.get_data())["style_message_id"]
+    await handlers.style_callback(await callback("style:funny", style_id), state)
+    result_id = (await state.get_data())["result_message_id"]
+
+    await handlers.comments_callback(await callback("regenerate", result_id), state)
+    assert analyze.await_count == 1
+    latest_id = (await state.get_data())["result_message_id"]
+    stale = await callback("regenerate", result_id)
+    await handlers.comments_callback(stale, state)
+    stale.answer.assert_awaited_once_with("Эти кнопки больше неактуальны.")
+
+    await handlers.comments_callback(await callback("change_style", latest_id), state)
+    style_id = (await state.get_data())["style_message_id"]
+    await handlers.style_callback(await callback("style:ironic", style_id), state)
+    assert analyze.await_count == 1
+    assert generate.await_count == 3
+
+    latest_id = (await state.get_data())["result_message_id"]
+    await handlers.comments_callback(await callback("new_timestamp", latest_id), state)
+    assert (await state.get_data())["analysis"] is None
+    message.text = "00:10"
+    await handlers.timestamp_handler(message, state)
+    style_id = (await state.get_data())["style_message_id"]
+    await handlers.style_callback(await callback("style:mixed", style_id), state)
+    assert analyze.await_count == 2
+
+    latest_id = (await state.get_data())["result_message_id"]
+    await handlers.comments_callback(await callback("new_video", latest_id), state)
+    assert not first_path.exists()
+    await handlers.video_handler(message, AsyncMock(), state, tmp_path)
+    new_path = Path((await state.get_data())["video_path"])
+    assert new_path.exists()
+    await handlers.cancel_handler(message, state)
+    assert not new_path.exists()
+    assert await state.get_data() == {}

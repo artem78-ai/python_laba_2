@@ -2,7 +2,7 @@
 
 import pytest
 
-from video_comment_bot.utils.timestamp import (
+from video_comment_bot.timing import (
     parse_timestamp,
     validate_timestamp,
 )
@@ -18,7 +18,12 @@ def test_parse_hours() -> None:
     assert parse_timestamp("01:05:20") == 3920
 
 
-@pytest.mark.parametrize("value", ["abc", "00:75", "-01:20", "12"])
+def test_parse_seconds() -> None:
+    """Проверяет ввод времени в секундах."""
+    assert parse_timestamp("83") == 83
+
+
+@pytest.mark.parametrize("value", ["abc", "00:75", "-01:20", "1:60:00"])
 def test_invalid_timestamp(value: str) -> None:
     """Проверяет обработку некорректного формата."""
     with pytest.raises(ValueError):

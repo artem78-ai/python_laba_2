@@ -41,7 +41,7 @@ def comments_keyboard() -> InlineKeyboardMarkup:
             ],
             [
                 InlineKeyboardButton(
-                    text="🕐 Другой тайминг",
+                    text="⏱️ Другой тайминг",
                     callback_data="new_timestamp",
                 )
             ],
