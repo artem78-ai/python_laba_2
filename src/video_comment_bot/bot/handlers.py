@@ -1,6 +1,5 @@
 """Обработчики сообщений Telegram-бота."""
 
-import asyncio
 from math import ceil
 from pathlib import Path
 from uuid import uuid4
@@ -10,16 +9,17 @@ from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
+from aiohttp import ClientError
 
 from video_comment_bot.analysis.gemini import GeminiVideoAnalyzer
 from video_comment_bot.analysis.models import VideoAnalysis
+from video_comment_bot.bot.downloads import download_video
 from video_comment_bot.bot.keyboards import comments_keyboard, style_keyboard
 from video_comment_bot.bot.states import VideoStates
 from video_comment_bot.bot.storage import remove_video
 from video_comment_bot.config import Settings
 from video_comment_bot.generation.comments import GeminiCommentGenerator
 from video_comment_bot.generation.styles import CommentStyle
-from video_comment_bot.metadata import get_video_metadata
 from video_comment_bot.pipeline import analyze_moment
 from video_comment_bot.utils.timestamp import (
     parse_timestamp,
@@ -27,7 +27,6 @@ from video_comment_bot.utils.timestamp import (
 )
 
 router = Router()
-MAX_VIDEO_SIZE = 20 * 1024 * 1024
 
 
 @router.message(CommandStart())
@@ -66,6 +65,7 @@ async def cancel_handler(message: Message, state: FSMContext) -> None:
 
 
 @router.message(F.video)
+@router.message(F.document.mime_type.startswith("video/"))
 async def video_handler(
     message: Message,
     bot: Bot,
@@ -73,13 +73,9 @@ async def video_handler(
     video_directory: Path,
 ) -> None:
     """Скачивает видео пользователя и запрашивает тайминг."""
-    video = message.video
+    video = message.video or message.document
 
     if video is None:
-        return
-
-    if video.file_size is not None and video.file_size > MAX_VIDEO_SIZE:
-        await message.answer("Видео слишком большое. Максимальный размер — 20 МБ.")
         return
 
     video_path = video_directory / f"{uuid4().hex}.mp4"
@@ -87,37 +83,31 @@ async def video_handler(
     await message.answer("📥 Скачиваю видео...")
 
     try:
-        await bot.download(video, destination=video_path)
-    except (TelegramAPIError, OSError):
-        video_path.unlink(missing_ok=True)
+        duration = await download_video(bot, video, video_path)
+    except ValueError as error:
+        await message.answer(str(error))
+        return
+    except RuntimeError:
+        await message.answer("Не удалось проверить видео. Попробуй позже.")
+        return
+    except (TelegramAPIError, ClientError, OSError):
         await message.answer(
             "Не удалось скачать видео. Попробуй отправить его повторно."
         )
-        return
-
-    try:
-        if video_path.stat().st_size > MAX_VIDEO_SIZE:
-            video_path.unlink(missing_ok=True)
-            await message.answer("Видео слишком большое. Максимальный размер — 20 МБ.")
-            return
-        metadata = await asyncio.to_thread(get_video_metadata, video_path)
-    except (OSError, ValueError, RuntimeError) as error:
-        video_path.unlink(missing_ok=True)
-        await message.answer(f"Не удалось обработать видео. {error}")
         return
 
     await remove_video(state)
 
     await state.update_data(
         video_path=str(video_path),
-        duration=metadata.duration,
+        duration=duration,
     )
 
     await state.set_state(VideoStates.waiting_for_timestamp)
 
     await message.answer(
         f"✅ Видео успешно загружено!\n"
-        f"Продолжительность: {format_timestamp(ceil(metadata.duration))}\n\n"
+        f"Продолжительность: {format_timestamp(ceil(duration))}\n\n"
         "Укажи тайминг в формате ММ:СС или ЧЧ:ММ:СС."
     )
 
@@ -255,7 +245,7 @@ async def comments_callback(
 
 
 @router.message()
-async def unsupported_message(message: Message, state: FSMContext) -> None:
+async def unsupported_message(message: Message, state: FSMContext, bot: Bot) -> None:
     """Подсказывает, какое сообщение ожидается на текущем этапе."""
     current_state = await state.get_state()
     if current_state == VideoStates.waiting_for_style.state:
@@ -263,7 +253,12 @@ async def unsupported_message(message: Message, state: FSMContext) -> None:
     elif current_state == VideoStates.waiting_for_timestamp.state:
         await message.answer("Укажи тайминг текстом в формате ММ:СС или ЧЧ:ММ:СС.")
     else:
-        await message.answer("Отправь видео обычным видеосообщением, до 20 МБ.")
+        limits = (
+            "до 200 МБ, от 1 секунды до 10 минут"
+            if bot.session.api.is_local
+            else "до 20 МБ"
+        )
+        await message.answer(f"Отправь видео или видеофайл ({limits}).")
 
 
 def format_timestamp(timestamp: int) -> str:

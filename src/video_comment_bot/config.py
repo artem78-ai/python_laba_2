@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = Field(default=None, repr=False)
     gemini_model: str = Field(default="gemini-3.5-flash-lite", min_length=1)
     comment_count: int = Field(default=3, ge=1)
+    use_local_bot_api: bool = False
     bot_token: SecretStr | None = Field(default=None, repr=False)
 
     def require_api_key(self) -> str:

@@ -1,0 +1,34 @@
+services:
+  telegram-api:
+    image: aiogram/telegram-bot-api:10.5
+    environment:
+      TELEGRAM_API_ID: ${TELEGRAM_API_ID:?Укажи TELEGRAM_API_ID в .env}
+      TELEGRAM_API_HASH: ${TELEGRAM_API_HASH:?Укажи TELEGRAM_API_HASH в .env}
+      TELEGRAM_LOCAL: "1"
+    volumes:
+      - telegram-data:/var/lib/telegram-bot-api
+    healthcheck:
+      # Для корня API допустим ответ 404. Важно, что сервер уже отвечает по HTTP.
+      test: ["CMD-SHELL", "wget -S -O /dev/null http://127.0.0.1:8081/ 2>&1 | grep -q 'HTTP/'"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    stop_grace_period: 30s
+
+  bot:
+    build: .
+    init: true
+    depends_on:
+      telegram-api:
+        condition: service_healthy
+    environment:
+      BOT_TOKEN: ${BOT_TOKEN:?Укажи BOT_TOKEN в .env}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?Укажи GEMINI_API_KEY в .env}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      COMMENT_COUNT: ${COMMENT_COUNT:-3}
+      USE_LOCAL_BOT_API: "true"
+    volumes:
+      - telegram-data:/var/lib/telegram-bot-api:ro
+
+volumes:
+  telegram-data:

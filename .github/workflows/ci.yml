@@ -41,3 +41,19 @@ jobs:
 
       - name: Run tests
         run: uv run --locked pytest -v
+
+      - name: Check Docker Compose and bot image
+        env:
+          BOT_TOKEN: "123456:ci-placeholder"
+          GEMINI_API_KEY: "ci-placeholder"
+          TELEGRAM_API_ID: "123456"
+          TELEGRAM_API_HASH: "ci-placeholder"
+        run: |
+          docker compose config --quiet
+          docker compose build bot
+          docker compose run --rm --no-deps bot sh -ec '
+            ffmpeg -version >/dev/null
+            ffprobe -version >/dev/null
+            test -w temp
+            python -c "import video_comment_bot.bot.__main__; from video_comment_bot.config import Settings; assert Settings().use_local_bot_api"
+          '
