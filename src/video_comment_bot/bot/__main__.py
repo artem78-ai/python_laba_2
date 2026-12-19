@@ -1,6 +1,7 @@
 """Точка входа в приложение."""
 
 import asyncio
+import logging
 from contextlib import suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -17,10 +18,14 @@ from video_comment_bot.bot.sessions import (
     session_cleanup_loop,
 )
 from video_comment_bot.config import Settings
+from video_comment_bot.processing_log import configure_logging
+
+logger = logging.getLogger(__package__)
 
 
 async def main() -> None:
     """Инициализирует и запускает Telegram-бота."""
+    configure_logging()
     try:
         settings = Settings()
         token = settings.require_bot_token()
@@ -42,7 +47,10 @@ async def main() -> None:
                 "Не удалось подключиться к Telegram. Проверь токен и доступность Bot API."
             ) from None
 
-        print("Telegram-бот запущен")
+        logger.info(
+            "Telegram-бот запущен, Bot API — %s",
+            "локальный" if settings.use_local_bot_api else "облачный",
+        )
 
         Path("temp").mkdir(exist_ok=True)
 

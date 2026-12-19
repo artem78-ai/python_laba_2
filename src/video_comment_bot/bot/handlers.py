@@ -1,7 +1,9 @@
 """Обработчики сообщений Telegram-бота."""
 
+import logging
 from math import ceil
 from pathlib import Path
+from time import perf_counter
 from uuid import uuid4
 
 from aiogram import Bot, F, Router
@@ -21,11 +23,13 @@ from video_comment_bot.config import Settings
 from video_comment_bot.generation.comments import GeminiCommentGenerator
 from video_comment_bot.generation.styles import CommentStyle
 from video_comment_bot.pipeline import analyze_moment
+from video_comment_bot.processing_log import timed_stage
 from video_comment_bot.timing import (
     parse_timestamp,
     validate_timestamp,
 )
 
+logger = logging.getLogger(__name__)
 router = Router()
 
 
@@ -89,7 +93,8 @@ async def video_handler(
     await message.answer("📥 Скачиваю видео...")
 
     try:
-        duration = await download_video(bot, video, video_path)
+        with timed_stage("Загрузка и проверка видео"):
+            duration = await download_video(bot, video, video_path)
     except ValueError as error:
         await message.answer(str(error))
         return
@@ -304,6 +309,7 @@ async def send_comments(
     """Генерирует и отправляет комментарии с клавиатурой."""
     data = await state.get_data()
     analysis = data.get("analysis")
+    started = perf_counter()
     await state.update_data(style_message_id=None, result_message_id=None)
     await state.set_state(VideoStates.processing)
     try:
@@ -315,15 +321,18 @@ async def send_comments(
         try:
             settings = Settings()
             settings.require_api_key()
-            if not isinstance(analysis, VideoAnalysis):
+            if isinstance(analysis, VideoAnalysis):
+                logger.info("Использован сохранённый анализ фрагмента")
+            else:
                 analysis = await analyze_moment(
                     video_path, timestamp, analyzer=GeminiVideoAnalyzer(settings)
                 )
                 await state.update_data(analysis=analysis)
 
-            comments = await GeminiCommentGenerator(settings).generate(
-                analysis, style=style
-            )
+            with timed_stage("Генерация комментариев Gemini"):
+                comments = await GeminiCommentGenerator(settings).generate(
+                    analysis, style=style
+                )
         except FileNotFoundError:
             await remove_video(state)
             await state.set_state(VideoStates.waiting_for_video)
@@ -344,15 +353,21 @@ async def send_comments(
         formatted_comments = "\n".join(
             f"{index}. {comment}" for index, comment in enumerate(comments, start=1)
         )
-        result_message = await message.answer(
-            f"🎬 Комментарии к моменту {format_timestamp(timestamp)}:\n\n"
-            f"{formatted_comments}",
-            reply_markup=comments_keyboard(),
-        )
+        with timed_stage("Отправка комментариев в Telegram"):
+            result_message = await message.answer(
+                f"🎬 Комментарии к моменту {format_timestamp(timestamp)}:\n\n"
+                f"{formatted_comments}",
+                reply_markup=comments_keyboard(),
+            )
         await state.update_data(
             timestamp=timestamp,
             style=style.value,
             result_message_id=result_message.message_id,
+        )
+        logger.info(
+            "Отправлено комментариев — %d, от запроса комментариев до ответа — %.2f с",
+            len(comments),
+            perf_counter() - started,
         )
     finally:
         if await state.get_state() == VideoStates.processing.state:

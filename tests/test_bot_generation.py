@@ -1,5 +1,6 @@
 """Тесты генерации и отправки комментариев Telegram-ботом."""
 
+import logging
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import ANY, AsyncMock
@@ -27,9 +28,10 @@ def state(monkeypatch: pytest.MonkeyPatch) -> FSMContext:
 
 
 async def test_send_comments(
-    monkeypatch: pytest.MonkeyPatch, state: FSMContext
+    monkeypatch: pytest.MonkeyPatch, state: FSMContext, caplog: pytest.LogCaptureFixture
 ) -> None:
     """При смене стиля повторно использовать анализ выбранного момента."""
+    caplog.set_level(logging.INFO, logger="video_comment_bot")
     message = AsyncMock(spec=Message)
     message.answer = AsyncMock()
     message.answer.return_value.message_id = 123
@@ -54,6 +56,10 @@ async def test_send_comments(
     response = message.answer.await_args_list[-1].args[0]
     assert "01:23" in response
     assert all(comment in response for comment in comments)
+    assert caplog.text.count("Использован сохранённый анализ") == 1
+    assert caplog.text.count("Отправлено комментариев — 3") == 2
+    assert analysis.visual not in caplog.text
+    assert all(comment not in caplog.text for comment in comments)
 
 
 async def test_generation_error(
