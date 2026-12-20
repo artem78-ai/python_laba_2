@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="792" viewBox="0 0 1080 792" role="img" aria-labelledby="title description">
+  <title id="title">Как работает бот в Docker</title>
+  <desc id="description">Docker Compose запускает два контейнера. Локальный Telegram Bot API сохраняет видео в общий том telegram-data. Бот читает видео, вырезает фрагмент и отправляет его в Google Gemini. Сообщения и ответы между ботом и локальным API передаются по HTTP через порт 8081.</desc>
+  <style>
+    text { font-family: Arial, Helvetica, sans-serif; fill: #E8EEF7; }
+    .mono { font-family: Menlo, Consolas, monospace; }
+    .brand { fill: #8EB4D5; font-size: 16px; font-weight: bold; letter-spacing: 3px; }
+    .name { font-size: 25px; font-weight: bold; }
+    .note { font-size: 19px; fill: #C0CFE1; }
+    .label { font-size: 18px; font-weight: bold; }
+    .blue { fill: #67D4FF; }
+    .mint { fill: #5CE4BD; }
+    .purple { fill: #B9A1FF; }
+    .line { stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .card { fill: #121D2D; stroke: #2A3B50; stroke-width: 1.6; }
+  </style>
+  <rect width="1080" height="792" rx="22" fill="#0C1321"/>
+  <text class="brand" x="42" y="46">VIDEO COMMENT BOT</text>
+  <text x="40" y="95" font-size="36" font-weight="bold">Как работает бот в Docker</text>
+
+  <g id="external">
+    <rect class="card" x="40" y="130" width="454" height="126" rx="18"/>
+    <circle cx="87" cy="173" r="24" fill="#102F46"/>
+    <path class="line" stroke="#67D4FF" d="M73 172 101 161 94 185 85 177 80 175 73 172 M85 177 101 161 M85 177 84 184 89 180"/>
+    <text class="name" x="126" y="181">Пользователь в Telegram</text>
+    <text class="note" x="64" y="228">Загружает видео, выбирает время и стиль</text>
+    <rect class="card" x="586" y="130" width="454" height="126" rx="18"/>
+    <circle cx="633" cy="173" r="24" fill="#28213F"/>
+    <path fill="#B9A1FF" d="M633 155Q635 171 651 173Q635 175 633 191Q631 175 615 173Q631 171 633 155"/>
+    <text class="name" x="672" y="181">Google Gemini</text>
+    <text class="note" x="610" y="228">Анализирует видео и пишет комментарии</text>
+  </g>
+
+  <rect x="40" y="322" width="1000" height="432" rx="24" fill="#0D1929" stroke="#387DA9" stroke-width="2"/>
+  <rect x="384" y="296" width="312" height="52" rx="26" fill="#102B43" stroke="#387DA9" stroke-width="2"/>
+  <g stroke="#67D4FF" class="line" stroke-width="2">
+    <path d="M426 314 439 307 452 314 439 321Z M426 314V329L439 336 452 329V314 M439 321V336 M433 310 446 318"/>
+  </g>
+  <text class="name blue" x="470" y="331">Docker Compose</text>
+  <g class="line">
+    <path stroke="#67D4FF" d="M267 266V374 M259 274 267 266 275 274 M259 366 267 374 275 366"/>
+    <path stroke="#B9A1FF" d="M813 266V374 M805 274 813 266 821 274 M805 366 813 374 821 366"/>
+  </g>
+
+  <g id="services">
+    <rect x="72" y="384" width="390" height="154" rx="18" fill="#102637" stroke="#27536F" stroke-width="1.6"/>
+    <rect x="618" y="384" width="390" height="154" rx="18" fill="#211D38" stroke="#534979" stroke-width="1.6"/>
+    <text class="name mono blue" x="98" y="428">telegram-api</text>
+    <text class="note" x="98" y="470">Локальный Telegram Bot API</text>
+    <text class="note" x="98" y="504">Принимает видео и шлёт ответы</text>
+    <text class="name mono purple" x="644" y="428">bot</text>
+    <text class="note" x="644" y="470">Бот на aiogram ведёт диалог</text>
+    <text class="note" x="644" y="504">FFmpeg вырезает фрагмент</text>
+    <path class="line" stroke="#A3BDDD" d="M475 461H605 M483 453 475 461 483 469 M597 453 605 461 597 469"/>
+    <text text-anchor="middle" class="label" x="540" y="441">Bot API</text>
+    <text text-anchor="middle" class="note" x="540" y="496">HTTP · 8081</text>
+  </g>
+
+  <g id="volume">
+    <path class="line" stroke="#5CE4BD" d="M267 547V613 M259 605 267 613 275 605 M813 613V547 M805 555 813 547 821 555"/>
+    <text x="287" y="587" class="label mint">Запись видео</text>
+    <text x="793" y="587" text-anchor="end" class="label mint">Только чтение</text>
+    <rect x="72" y="622" width="936" height="100" rx="18" fill="#0C2B2C" stroke="#256158" stroke-width="1.6"/>
+    <g class="line" stroke="#5CE4BD">
+      <ellipse cx="123" cy="657" rx="20" ry="8"/>
+      <path d="M103 657V687C103 698 143 698 143 687V657 M103 672C103 683 143 683 143 672"/>
+    </g>
+    <text class="name mono mint" x="174" y="681">telegram-data</text>
+    <text class="note" x="406" y="679">Общий том</text>
+    <text class="note mono" text-anchor="end" x="980" y="679">/var/lib/telegram-bot-api</text>
+  </g>
+</svg>

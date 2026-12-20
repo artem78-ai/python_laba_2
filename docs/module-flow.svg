@@ -1,0 +1,189 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1000" viewBox="0 0 1080 1000" role="img" aria-labelledby="title description">
+  <title id="title">От видео до комментариев</title>
+  <desc id="description">Модули Video Comment Bot принимают видео, проверяют метку и вырезают фрагмент. Gemini анализирует изображение и звук, затем создаёт комментарии. Повторная генерация использует готовый анализ.</desc>
+  <style>
+    text { font-family: Arial, Helvetica, sans-serif; fill: #E8EEF7; }
+    .code, .num, .time { font-family: Menlo, Consolas, monospace; }
+    .code { font-size: 21px; }
+    .num { font-size: 16px; text-anchor: middle; font-weight: bold; }
+    .time { font-size: 16px; fill: #A7B9CF; }
+    .label { font-size: 22px; font-weight: bold; }
+    .body { font-size: 21px; fill: #DCE5F2; }
+  </style>
+  <rect width="1080" height="1000" rx="22" fill="#0C1321"/>
+  <text x="41" y="46" style="font-size:16px;letter-spacing:3px;fill:#8EB4D5;font-weight:bold">VIDEO COMMENT BOT</text>
+  <text x="39" y="94" style="font-size:36px;font-weight:bold">От видео до комментариев</text>
+  <g transform="translate(650 0)">
+    <rect x="73" y="42" width="228" height="52" rx="9" fill="#17344C" stroke="#356689"/>
+    <path d="M1 65v6" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M7 50v36" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M13 59v18" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M19 54v28" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M25 60v16" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M31 59v18" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M37 60v16" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M43 63v10" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M49 63v10" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M55 62v12" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M61 54v28" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M67 63v10" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M73 53v30" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M79 58v20" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M85 50v36" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M91 55v26" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M97 56v24" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M103 54v28" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M109 58v20" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M115 57v22" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M121 64v8" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M127 62v12" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M133 62v12" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M139 59v18" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M145 61v14" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M151 54v28" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M157 55v26" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M163 56v24" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M169 52v32" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M175 57v22" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M181 50v36" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M187 63v10" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M193 54v28" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M199 61v14" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M205 58v20" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M211 64v8" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M217 63v10" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M223 59v18" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M229 59v18" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M235 56v24" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M241 60v16" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M247 50v36" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M253 63v10" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M259 51v34" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M265 60v16" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M271 51v34" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M277 57v22" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M283 59v18" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M289 59v18" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M295 61v14" stroke="#67D4FF" stroke-width="3" stroke-linecap="round"/>
+    <path d="M301 63v10" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M307 64v8" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M313 57v22" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M319 62v12" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M325 52v32" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M331 61v14" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M337 51v34" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M343 54v28" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M349 54v28" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M355 55v26" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M361 58v20" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M367 54v28" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M373 63v10" stroke="#435472" stroke-width="3" stroke-linecap="round"/>
+    <path d="M187 40V98" stroke="#FFFFFF" stroke-width="2"/>
+    <path d="M181 40H193L187 47Z" fill="#FFFFFF"/>
+    <text class="time" x="73" y="115" text-anchor="middle">01:18</text>
+    <text class="time" x="187" y="29" text-anchor="middle" style="fill:#FFF;font-weight:bold">01:23</text>
+    <text class="time" x="301" y="115" text-anchor="middle">01:28</text>
+  </g>
+  <g transform="translate(0 141)">
+    <rect x="24" y="0" width="1032" height="243" rx="16" fill="#121D2D"/>
+    <path d="M40 0H1040Q1056 0 1056 16V54H24V16Q24 0 40 0Z" fill="#102637"/>
+    <path d="M1 5 25 1 17 24 11 15 1 12 25 1 11 15 10 22 15 18" transform="translate(52 14)" fill="none" stroke="#67D4FF" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <text class="label" x="107" y="35" style="fill:#67D4FF">Загрузка и проверка</text>
+    <g transform="translate(0 86)">
+      <circle cx="65" r="17" fill="#102637" stroke="#67D4FF" stroke-opacity=".65"/>
+      <text class="num" x="65" y="6" style="fill:#67D4FF">01</text>
+      <text class="code" x="107" y="7" style="fill:#67D4FF">bot/handlers.py</text>
+      <path d="M408 0H438M431 -6L438 0 431 6" fill="none" stroke="#67D4FF" stroke-opacity=".85" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text class="body" x="464" y="7">Принимает видео из Telegram</text>
+      <path d="M65 20V39M61 35L65 39 69 35" stroke="#67D4FF" stroke-width="1.7" stroke-opacity=".7" fill="none"/>
+      <path d="M107 30H1030" stroke="#263347"/>
+    </g>
+    <g transform="translate(0 146)">
+      <circle cx="65" r="17" fill="#102637" stroke="#67D4FF" stroke-opacity=".65"/>
+      <text class="num" x="65" y="6" style="fill:#67D4FF">02</text>
+      <text class="code" x="107" y="7" style="fill:#67D4FF">bot/downloads.py</text>
+      <path d="M408 0H438M431 -6L438 0 431 6" fill="none" stroke="#67D4FF" stroke-opacity=".85" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text class="body" x="464" y="7">Проверяет размер и сохраняет копию</text>
+      <path d="M65 20V39M61 35L65 39 69 35" stroke="#67D4FF" stroke-width="1.7" stroke-opacity=".7" fill="none"/>
+      <path d="M107 30H1030" stroke="#263347"/>
+    </g>
+    <g transform="translate(0 206)">
+      <circle cx="65" r="17" fill="#102637" stroke="#67D4FF" stroke-opacity=".65"/>
+      <text class="num" x="65" y="6" style="fill:#67D4FF">03</text>
+      <text class="code" x="107" y="7" style="fill:#67D4FF">metadata.py</text>
+      <path d="M408 0H438M431 -6L438 0 431 6" fill="none" stroke="#67D4FF" stroke-opacity=".85" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text class="body" x="464" y="7">Читает метаданные видео через FFprobe</text>
+    </g>
+  </g>
+  <g transform="translate(0 400)">
+    <rect x="24" y="0" width="1032" height="303" rx="16" fill="#121D2D"/>
+    <path d="M40 0H1040Q1056 0 1056 16V54H24V16Q24 0 40 0Z" fill="#211D38"/>
+    <path d="M2 3H8V23H2Z M18 3H24V23H18Z M8 8H18 M8 18H18 M13 4V22" transform="translate(52 14)" fill="none" stroke="#B9A1FF" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <text class="label" x="107" y="35" style="fill:#B9A1FF">Выбор момента и нарезка</text>
+    <g transform="translate(0 86)">
+      <circle cx="65" r="17" fill="#211D38" stroke="#B9A1FF" stroke-opacity=".65"/>
+      <text class="num" x="65" y="6" style="fill:#B9A1FF">04</text>
+      <text class="code" x="107" y="7" style="fill:#B9A1FF">timing.py</text>
+      <path d="M408 0H438M431 -6L438 0 431 6" fill="none" stroke="#B9A1FF" stroke-opacity=".85" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text class="body" x="464" y="7">Проверяет метку 01:23 и переводит её в секунды</text>
+      <path d="M65 20V39M61 35L65 39 69 35" stroke="#B9A1FF" stroke-width="1.7" stroke-opacity=".7" fill="none"/>
+      <path d="M107 30H1030" stroke="#263347"/>
+    </g>
+    <g transform="translate(0 146)">
+      <circle cx="65" r="17" fill="#211D38" stroke="#B9A1FF" stroke-opacity=".65"/>
+      <text class="num" x="65" y="6" style="fill:#B9A1FF">05</text>
+      <text class="code" x="107" y="7" style="fill:#B9A1FF">bot/keyboards.py</text>
+      <path d="M408 0H438M431 -6L438 0 431 6" fill="none" stroke="#B9A1FF" stroke-opacity=".85" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text class="body" x="464" y="7">Показывает шесть стилей на выбор</text>
+      <path d="M65 20V39M61 35L65 39 69 35" stroke="#B9A1FF" stroke-width="1.7" stroke-opacity=".7" fill="none"/>
+      <path d="M107 30H1030" stroke="#263347"/>
+    </g>
+    <g transform="translate(0 206)">
+      <circle cx="65" r="17" fill="#211D38" stroke="#B9A1FF" stroke-opacity=".65"/>
+      <text class="num" x="65" y="6" style="fill:#B9A1FF">06</text>
+      <text class="code" x="107" y="7" style="fill:#B9A1FF">pipeline.py</text>
+      <path d="M408 0H438M431 -6L438 0 431 6" fill="none" stroke="#B9A1FF" stroke-opacity=".85" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text class="body" x="464" y="7">Запускает нарезку и анализ фрагмента</text>
+      <path d="M65 20V39M61 35L65 39 69 35" stroke="#B9A1FF" stroke-width="1.7" stroke-opacity=".7" fill="none"/>
+      <path d="M107 30H1030" stroke="#263347"/>
+    </g>
+    <g transform="translate(0 266)">
+      <circle cx="65" r="17" fill="#211D38" stroke="#B9A1FF" stroke-opacity=".65"/>
+      <text class="num" x="65" y="6" style="fill:#B9A1FF">07</text>
+      <text class="code" x="107" y="7" style="fill:#B9A1FF">trimming.py</text>
+      <path d="M408 0H438M431 -6L438 0 431 6" fill="none" stroke="#B9A1FF" stroke-opacity=".85" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text class="body" x="464" y="7">Вырезает отрезок 01:18–01:28 через FFmpeg</text>
+    </g>
+  </g>
+  <g transform="translate(0 719)">
+    <rect x="24" y="0" width="1032" height="243" rx="16" fill="#121D2D"/>
+    <path d="M40 0H1040Q1056 0 1056 16V54H24V16Q24 0 40 0Z" fill="#0C2B2C"/>
+    <path d="M6 3H20Q25 3 25 8V15Q25 20 20 20H12L5 25V20Q1 20 1 15V8Q1 3 6 3Z M7 9H19 M7 14H15" transform="translate(52 14)" fill="none" stroke="#5CE4BD" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <text class="label" x="107" y="35" style="fill:#5CE4BD">Анализ и ответ</text>
+    <g transform="translate(0 86)">
+      <circle cx="65" r="17" fill="#0C2B2C" stroke="#5CE4BD" stroke-opacity=".65"/>
+      <text class="num" x="65" y="6" style="fill:#5CE4BD">08</text>
+      <text class="code" x="107" y="7" style="fill:#5CE4BD">analysis/gemini.py</text>
+      <path d="M408 0H438M431 -6L438 0 431 6" fill="none" stroke="#5CE4BD" stroke-opacity=".85" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text class="body" x="464" y="7">Получает от Gemini описание видео и звука</text>
+      <path d="M65 20V39M61 35L65 39 69 35" stroke="#5CE4BD" stroke-width="1.7" stroke-opacity=".7" fill="none"/>
+      <path d="M107 30H1030" stroke="#263347"/>
+    </g>
+    <g transform="translate(0 146)">
+      <circle cx="65" r="17" fill="#0C2B2C" stroke="#5CE4BD" stroke-opacity=".65"/>
+      <text class="num" x="65" y="6" style="fill:#5CE4BD">09</text>
+      <text class="code" x="107" y="7" style="fill:#5CE4BD">generation/comments.py</text>
+      <path d="M408 0H438M431 -6L438 0 431 6" fill="none" stroke="#5CE4BD" stroke-opacity=".85" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text class="body" x="464" y="7">Запрашивает комментарии в выбранном стиле</text>
+      <path d="M65 20V39M61 35L65 39 69 35" stroke="#5CE4BD" stroke-width="1.7" stroke-opacity=".7" fill="none"/>
+      <path d="M107 30H1030" stroke="#263347"/>
+    </g>
+    <g transform="translate(0 206)">
+      <circle cx="65" r="17" fill="#0C2B2C" stroke="#5CE4BD" stroke-opacity=".65"/>
+      <text class="num" x="65" y="6" style="fill:#5CE4BD">10</text>
+      <text class="code" x="107" y="7" style="fill:#5CE4BD">bot/handlers.py</text>
+      <path d="M408 0H438M431 -6L438 0 431 6" fill="none" stroke="#5CE4BD" stroke-opacity=".85" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text class="body" x="464" y="7">Отправляет в чат комментарии и кнопки</text>
+    </g>
+  </g>
+</svg>
