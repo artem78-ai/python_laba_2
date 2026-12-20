@@ -10,6 +10,7 @@ from video_comment_bot.analysis.models import VideoAnalysis
 from video_comment_bot.config import Settings
 from video_comment_bot.generation.comments import GeminiCommentGenerator
 from video_comment_bot.generation.styles import CommentStyle
+from video_comment_bot.processing_log import timed_stage
 from video_comment_bot.trimming import extract_video_fragment
 
 DEFAULT_CONTEXT_SECONDS = 5.0
@@ -39,20 +40,22 @@ async def analyze_moment(
         RuntimeError: Если обработка или анализ завершились ошибкой.
     """
     with TemporaryDirectory(prefix="video_comment_") as folder:
-        fragment = await asyncio.to_thread(
-            extract_video_fragment,
-            video_path=video_path,
-            timestamp=timestamp,
-            output_dir=Path(folder),
-            context_seconds=context_seconds,
-        )
+        with timed_stage("Нарезка видео FFmpeg"):
+            fragment = await asyncio.to_thread(
+                extract_video_fragment,
+                video_path=video_path,
+                timestamp=timestamp,
+                output_dir=Path(folder),
+                context_seconds=context_seconds,
+            )
 
         focus_seconds = min(float(timestamp), context_seconds)
 
-        return await analyzer.analyze(
-            fragment,
-            focus_seconds=focus_seconds,
-        )
+        with timed_stage("Анализ фрагмента Gemini"):
+            return await analyzer.analyze(
+                fragment,
+                focus_seconds=focus_seconds,
+            )
 
 
 async def generate_comments(

@@ -23,11 +23,7 @@ def calculate_fragment_bounds(
         ValueError: Если длительность, временная метка или размер
             контекста имеют недопустимое значение.
     """
-    if not isfinite(duration) or duration <= 0:
-        raise ValueError("Длительность видео должна быть положительной.")
-
-    if timestamp < 0 or timestamp >= duration:
-        raise ValueError("Временная метка выходит за границы видео.")
+    validate_timestamp(timestamp, duration)
 
     if not isfinite(context_seconds) or context_seconds <= 0:
         raise ValueError("Размер контекста должен быть положительным.")
@@ -69,3 +65,12 @@ def parse_timestamp(value: str) -> int:
         total_seconds = total_seconds * 60 + int(part)
 
     return total_seconds
+
+
+def validate_timestamp(timestamp: int, duration: float) -> None:
+    """Проверить, что временная метка находится в границах видео."""
+    if not isfinite(duration) or duration <= 0:
+        raise ValueError("Длительность видео должна быть положительной.")
+
+    if not 0 <= timestamp < duration:
+        raise ValueError("Временная метка выходит за границы видео.")
